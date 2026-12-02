@@ -96,7 +96,7 @@ The full list, tool by tool with its live result, is §9.
 | Reply size per feature written | median **4.7 KB** (≈1,200 tokens), up to 27 KB (the candy-cane sketch) |
 | Biggest replies | feature list **147 KB** (25 features) and **225 KB** (41 features, spilled to a file), BOM 19.5 KB for 2 parts |
 | Tool definitions | **~89,000 characters ≈ 22,000 tokens**, loaded into every chat |
-| Onshape's rate limit | after ~1,300 requests in a day, **modelling writes answered 429 with `Retry-After` ≈ 84,000 s (≈ 23½ h)**; reads and deletes kept working. The read budget header showed `X-Rate-Limit-Remaining` ≈ 980–1,000. Plan tests around it (§7) |
+| Onshape's rate limit | after ~1,300 requests in a day, feature tools answered 429 with `Retry-After` ≈ 84,000 s (≈ 23½ h). **Corrected 2026-12-02 16:45 UTC:** the allowance is **per endpoint**, not per account, and the one that ran out is **reading a Part Studio's feature list** (`GET …/features`, any API version). Adding features (`POST …/features`, 3,000 a day), listing documents (1,000), feature specs (100) and the rest kept their own allowances. The server reads the feature list before and after every write (the regeneration check), so that one endpoint stops every feature tool. Plan tests around it (§7); step 2.5 cuts these reads |
 
 **What worked well:** documents, Part Studios, rectangle/circle/line sketches, extrude (blind, symmetric,
 through-all, new/add/remove), the cut "hole", fillet, chamfer, revolve, sweep, shell, draft (with correct
@@ -325,7 +325,7 @@ author wants them.
 | 0.1 Write access, branch `claude/improvements` | ✅ done 2026-12-02 |
 | 0.2 This plan and `scripts/probe/` committed | ✅ done 2026-12-02 (`run.mjs`, `bench.mjs`, `tooltable.mjs`, `lib.mjs`, README) |
 | 0.3 Regional host `cad-usw2.onshape.com` | ✅ done 2026-12-02: STL export passes in the smoke test from the cloud |
-| 0.4 Baseline benchmark | ⏳ script ready (`scripts/probe/bench.mjs`); **not run yet: the account hit Onshape's daily limit.** First job of the Phase 1 chat |
+| 0.4 Baseline benchmark | ⏳ script ready (`scripts/probe/bench.mjs`). **Blocked 2026-12-02 16:45 UTC:** the feature-list read (`GET …/features`) is still out of allowance until about **16:00 UTC 2026-12-03**; writes work. `lib.mjs` now names the request that got a 429 |
 | 0.5 Upstream remote | ✅ `upstream` = `gpambrozio/onshape-mcp`; it has no commits past the fork (`63f39d1`) |
 | Phase 1 | ⏳ next, in a new chat (§10). Steps 1.1–1.8 |
 | Phase 2–6 | not started |
@@ -346,7 +346,8 @@ author wants them.
 - **Keys and privacy:** keys never appear in chat, code, logs or commits; the free account makes every
   document public, so nothing private or company-owned goes in it.
 - **Mind the rate limit:** a full `run.mjs` costs ~220 Onshape requests, `bench.mjs` ~75, the smoke test
-  `--write` ~45. Unit tests first, one live check per step (the part of `run.mjs` the step touches, or a
+  `--write` ~45. Onshape counts **each endpoint separately**; the scarce one is the feature-list read
+  (`GET …/features`), which every feature tool calls twice. Unit tests first, one live check per step (the part of `run.mjs` the step touches, or a
   small script), the full probe at the end of a phase. If Onshape answers 429 with a long `Retry-After`,
   stop live testing for the day and say so.
 
@@ -483,7 +484,8 @@ _Untested so far (16): the four sign-in tools (login, login status, set API key,
   and can be deleted. Free plan: every new document is public.
 - **Onshape's rate limit was hit at about 16:20 UTC on 2026-12-02** (modelling writes blocked for ~23½ h).
   Check it before live work: `curl -s -o /dev/null -D - https://cad.onshape.com/api/v6/documents?limit=1`
-  shows `X-Rate-Limit-Remaining`; a tiny write (`node scripts/smoke.mjs --write`) shows whether writes work.
+  shows `X-Rate-Limit-Remaining` **for that endpoint only**; the one that matters is a feature-list read,
+  `curl -s -o /dev/null -D - https://cad.onshape.com/api/v9/partstudios/d/<doc>/w/<ws>/e/<elem>/features`; a tiny write (`node scripts/smoke.mjs --write`) shows whether writes work.
 
 **Run commands in the cloud environment** (the key is added by the proxy, so placeholders are enough):
 ```bash

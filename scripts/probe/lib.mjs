@@ -29,7 +29,8 @@ globalThis.fetch = async (input, init) => {
       rate.throttled += 1;
       rate.lastRetryAfter = response.headers.get("retry-after");
       const wait = Number(rate.lastRetryAfter);
-      console.log(`   ⚠ Onshape answered 429 (rate limited); Retry-After: ${rate.lastRetryAfter ?? "none"}`);
+      const method = init?.method ?? (typeof input === "object" && input.method) ?? "GET";
+      console.log(`   ⚠ Onshape answered 429 (rate limited) to ${method} ${url.replace(/^https:\/\/[^/]+/, "")}; Retry-After: ${rate.lastRetryAfter ?? "none"}`);
       // A wait of hours means the account's API allowance is used up: stop instead of timing out call after call.
       if (Number.isFinite(wait) && wait > MAX_WAIT_S) {
         console.log(`\nStopping: Onshape's API allowance is used up for about ${(wait / 3600).toFixed(1)} h (Retry-After ${wait} s).`);
