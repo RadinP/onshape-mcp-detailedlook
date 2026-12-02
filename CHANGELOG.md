@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added (fork: RadinP/onshape-mcp-detailedlook)
+
+- `docs/ACTION_PLAN.md`: the review of v0.3.0, the live test against a real account (77 of 93 tools tried,
+  eight bugs found, B1–B8) and the step-by-step plan for this fork.
+- `scripts/probe/`: a live probe that calls every tool it safely can (`run.mjs`), a 31-feature benchmark
+  (`bench.mjs`, results in `docs/BENCHMARK.md`), a table generator (`tooltable.mjs`) and their shared client,
+  which times calls, measures replies, counts Onshape requests and stops when the account's rate limit is spent.
+
 ### Changed
 
 - `onshape_update_feature` now checks regeneration after the edit, as the add
